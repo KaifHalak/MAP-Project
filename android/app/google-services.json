@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "772219966054",
+    "project_id": "student-club-app",
+    "storage_bucket": "student-club-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:772219966054:android:ca65caf40a00c2cf8253a7",
+        "android_client_info": {
+          "package_name": "com.example.student_club"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDi8ty7Yo1a8VVOK3glVfNd5lLPeb4qiyQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
