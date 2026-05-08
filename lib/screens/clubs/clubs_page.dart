@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'group_detail_page.dart';
+import 'group_request_form_page.dart';
+
 class ClubsPage extends StatefulWidget {
   final bool isAdmin;
 
@@ -574,6 +577,9 @@ class _ClubsPageState extends State<ClubsPage> {
                               memberCount: members.length,
                               isJoined: isJoined,
                               createdBy: createdBy,
+                              createdAt: data['createdAt'] is Timestamp
+                                  ? data['createdAt'] as Timestamp
+                                  : null,
                             );
                           },
                         ),
@@ -649,25 +655,31 @@ class _ClubsPageState extends State<ClubsPage> {
             ),
           ),
         ),
-        if (widget.isAdmin)
-          SizedBox(
-            height: 54,
-            child: ElevatedButton(
-              onPressed: showCreateGroupDialog,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 26),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+        SizedBox(
+          height: 54,
+          child: ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GroupRequestFormPage(),
                 ),
-              ),
-              child: const Text(
-                'Create',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 26),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
               ),
             ),
+            child: const Text(
+              'Create',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
           ),
+        ),
       ],
     );
   }
@@ -745,10 +757,28 @@ class _ClubsPageState extends State<ClubsPage> {
     required int memberCount,
     required bool isJoined,
     required String createdBy,
+    required Timestamp? createdAt,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => GroupDetailPage(
+              groupId: groupId,
+              groupName: name,
+              groupDescription: description,
+              groupCategory: category,
+              memberCount: memberCount,
+              createdBy: createdBy,
+              createdAt: createdAt,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(30),
@@ -929,6 +959,7 @@ class _ClubsPageState extends State<ClubsPage> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
