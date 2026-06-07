@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'group_requests_page.dart';
+
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -132,7 +134,7 @@ class _ProfilePageState extends State<ProfilePage> {
         final role = data['role']?.toString() ?? 'student';
         final bio = data['bio']?.toString() ?? '';
 
-        final joinedGroups = data['joinedGroups'] ?? data['joinedClubs'];
+        final joinedGroups = data['joinedGroups'];
         final joinedEvents = data['joinedEvents'];
 
         final groupCount = joinedGroups is List ? joinedGroups.length : 0;
@@ -167,6 +169,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   _buildEditProfileCard(),
                   const SizedBox(height: 20),
                   _buildAccountCard(email: email, role: role),
+                  const SizedBox(height: 20),
+                  _buildGroupRequestsCard(),
                   const SizedBox(height: 20),
                   _buildLogoutButton(),
                 ],
@@ -470,6 +474,88 @@ class _ProfilePageState extends State<ProfilePage> {
             value: role,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildGroupRequestsCard() {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const GroupRequestsPage(),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(32),
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Row(
+              children: [
+                Container(
+                  height: 56,
+                  width: 56,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF3FF),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.assignment_rounded,
+                    color: primary,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Your Group Requests',
+                        style: TextStyle(
+                          color: darkText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'View all your group creation requests and their status',
+                        style: TextStyle(
+                          color: greyText,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: greyText,
+                  size: 18,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

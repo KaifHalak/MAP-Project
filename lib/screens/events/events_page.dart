@@ -583,6 +583,12 @@ class _EventsPageState extends State<EventsPage> {
     super.dispose();
   }
 
+  void applySearch() {
+    setState(() {
+      searchText = searchController.text.trim();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser;
@@ -812,11 +818,8 @@ class _EventsPageState extends State<EventsPage> {
   Widget _buildSearchBox() {
     return TextField(
       controller: searchController,
-      onChanged: (value) {
-        setState(() {
-          searchText = value.trim();
-        });
-      },
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => applySearch(),
       decoration: InputDecoration(
         hintText: 'Search activities...',
         hintStyle: const TextStyle(
@@ -825,6 +828,10 @@ class _EventsPageState extends State<EventsPage> {
           fontWeight: FontWeight.w500,
         ),
         prefixIcon: const Icon(Icons.search_rounded, color: greyText),
+        suffixIcon: IconButton(
+          onPressed: applySearch,
+          icon: const Icon(Icons.arrow_forward_rounded, color: primary),
+        ),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:student_club_app/constants/app_colors.dart';
 import 'package:student_club_app/screens/admin/admin_dashboard_page.dart';
+import 'package:student_club_app/screens/admin/group_requests_admin_page.dart';
 import 'package:student_club_app/screens/admin/users_page.dart';
 import 'package:student_club_app/screens/clubs/clubs_page.dart';
 import 'package:student_club_app/screens/events/events_page.dart';
@@ -19,13 +20,15 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
 
   final List<Widget> pages = const [
     AdminDashboardPage(),
+    GroupRequestsAdminPage(),
     ClubsPage(isAdmin: true),
     EventsPage(isAdmin: true),
     UsersPage(),
   ];
 
   final List<String> titles = const [
-    'Admin Dashboard',
+    'Super Admin',
+    'Group Requests',
     'Manage Groups',
     'Manage Activities',
     'Users',
@@ -70,6 +73,11 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
             icon: Icon(Icons.admin_panel_settings_outlined),
             selectedIcon: Icon(Icons.admin_panel_settings_rounded),
             label: 'Admin',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment_rounded),
+            label: 'Requests',
           ),
           NavigationDestination(
             icon: Icon(Icons.groups_outlined),

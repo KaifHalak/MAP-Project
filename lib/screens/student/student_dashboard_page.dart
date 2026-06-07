@@ -90,10 +90,7 @@ class StudentDashboardPage extends StatelessWidget {
           name = safeText(data['name'], 'Student');
           email = safeText(data['email'], authUser.email ?? '');
 
-          userJoinedGroups = {
-            ...safeStringList(data['joinedGroups']),
-            ...safeStringList(data['joinedClubs']),
-          }.toList();
+          userJoinedGroups = safeStringList(data['joinedGroups']);
 
           userJoinedEvents = safeStringList(data['joinedEvents']);
         }
@@ -111,6 +108,13 @@ class StudentDashboardPage extends StatelessWidget {
 
               return userJoinedGroups.contains(doc.id) ||
                   members.contains(authUser.uid);
+            }).toList();
+
+            final createdGroupDocs = groupDocs.where((doc) {
+              final data = doc.data();
+              final createdBy = safeText(data['createdBy'], '');
+
+              return createdBy == authUser.uid;
             }).toList();
 
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -172,16 +176,16 @@ class StudentDashboardPage extends StatelessWidget {
 
                           const SizedBox(height: 14),
 
-                          if (joinedGroupDocs.isEmpty)
+                          if (createdGroupDocs.isEmpty)
                             _buildEmptyCard(
-                              title: 'You have not joined any group yet',
+                              title: 'You have not created any group yet',
                               subtitle:
-                                  'Explore clubs and join your first campus group.',
+                                  'Approved group requests will appear here.',
                               icon: Icons.groups_rounded,
                             )
                           else
                             Column(
-                              children: joinedGroupDocs.map((doc) {
+                              children: createdGroupDocs.map((doc) {
                                 final data = doc.data();
 
                                 final groupName = safeText(
