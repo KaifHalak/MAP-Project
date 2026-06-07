@@ -25,7 +25,7 @@ class DashboardTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primary.withOpacity(0.12),
+            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
             child: Icon(icon, color: AppColors.primary),
           ),
           const Spacer(),

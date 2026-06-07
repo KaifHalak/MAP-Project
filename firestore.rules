@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isSuperAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin';
+    }
+
+    match /users/{userId} {
+      allow create: if isOwner(userId);
+      allow read: if signedIn();
+      allow update: if signedIn();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /groups/{groupId} {
+      allow read: if signedIn();
+      allow create: if isSuperAdmin();
+      allow update: if signedIn();
+      allow delete: if isSuperAdmin()
+        || (signedIn() && resource.data.adminId == request.auth.uid)
+        || (signedIn() && resource.data.createdBy == request.auth.uid);
+    }
+
+    match /groupRequests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.requestedBy == request.auth.uid;
+
+      allow read: if signedIn()
+        && (resource.data.requestedBy == request.auth.uid || isSuperAdmin());
+
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow create, delete: if isSuperAdmin();
+      allow update: if signedIn();
+    }
+  }
+}

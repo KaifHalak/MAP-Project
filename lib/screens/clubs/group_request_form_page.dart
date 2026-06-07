@@ -20,7 +20,7 @@ class _GroupRequestFormPageState extends State<GroupRequestFormPage> {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      _showMessage('Please login first.');
+      _showErrorMessage('Please login first.');
       return;
     }
 
@@ -29,7 +29,7 @@ class _GroupRequestFormPageState extends State<GroupRequestFormPage> {
     final description = descriptionController.text.trim();
 
     if (name.isEmpty || category.isEmpty || description.isEmpty) {
-      _showMessage('Please fill all fields.');
+      _showErrorMessage('Please fill all fields.');
       return;
     }
 
@@ -38,41 +38,32 @@ class _GroupRequestFormPageState extends State<GroupRequestFormPage> {
     });
 
     try {
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
-
-      final requestedByName =
-          userDoc.data()?['name']?.toString().trim() ??
-          user.displayName?.trim() ??
-          'Student';
-
-      await FirebaseFirestore.instance.collection('group_requests').add({
+      await FirebaseFirestore.instance.collection('groupRequests').add({
         'name': name,
         'description': description,
         'category': category,
         'requestedBy': user.uid,
-        'requestedByName': requestedByName,
         'requestedByEmail': user.email ?? '',
         'status': 'pending',
-        'responseReason': '',
+        'rejectionReason': '',
+        'reviewedAt': null,
+        'reviewedBy': null,
+        'reviewedByEmail': '',
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
       if (!mounted) return;
 
-      _showMessage('Group request submitted successfully.');
+      _showSuccessMessage('Group request submitted successfully.');
 
       Navigator.pop(context);
 
-
-      // Issue : After submission , the form page still shows the Failed to send request message, even though the request was successful. 
+      // Issue : After submission , the form page still shows the Failed to send request message, even though the request was successful.
       //This is because the _showMessage method is called after the Navigator.pop(context) which causes the message to be shown on the previous page instead of the form page.
     } catch (_) {
       if (mounted) {
-        _showMessage('Failed to send request. Please try again.');
+        _showErrorMessage('Failed to send request. Please try again.');
       }
     } finally {
       if (mounted) {
@@ -83,13 +74,21 @@ class _GroupRequestFormPageState extends State<GroupRequestFormPage> {
     }
   }
 
-  void _showMessage(String message) {
+  void _showSuccessMessage(String message) {
+    _showMessage(message, const Color(0xFF10B981));
+  }
+
+  void _showErrorMessage(String message) {
+    _showMessage(message, const Color.fromARGB(255, 166, 25, 46));
+  }
+
+  void _showMessage(String message, Color backgroundColor) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: const Color.fromARGB(255, 166, 25, 46),
+        backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -161,7 +160,7 @@ class _GroupRequestFormPageState extends State<GroupRequestFormPage> {
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 18,
                     offset: const Offset(0, 8),
                   ),

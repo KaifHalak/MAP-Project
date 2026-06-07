@@ -13,8 +13,8 @@ class AdminDashboardPage extends StatelessWidget {
       child: Column(
         children: [
           AppHeaderCard(
-            title: 'Admin Panel',
-            subtitle: 'Manage groups, activities, and users.',
+            title: 'Super Admin',
+            subtitle: 'Review group requests and manage the app.',
             icon: Icons.admin_panel_settings_rounded,
           ),
 
@@ -55,7 +55,7 @@ class AdminDashboardPage extends StatelessWidget {
               Expanded(
                 child: InfoCard(
                   title: 'Role System',
-                  value: 'Admin',
+                  value: 'Super',
                   icon: Icons.verified_user_rounded,
                 ),
               ),

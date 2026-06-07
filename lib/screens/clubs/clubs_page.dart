@@ -62,7 +62,6 @@ class _ClubsPageState extends State<ClubsPage> {
 
     await userRef.update({
       'joinedGroups': FieldValue.arrayUnion([groupId]),
-      'joinedClubs': FieldValue.arrayUnion([groupId]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
@@ -92,7 +91,6 @@ class _ClubsPageState extends State<ClubsPage> {
 
     await userRef.update({
       'joinedGroups': FieldValue.arrayRemove([groupId]),
-      'joinedClubs': FieldValue.arrayRemove([groupId]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
@@ -112,14 +110,20 @@ class _ClubsPageState extends State<ClubsPage> {
       return;
     }
 
-    await FirebaseFirestore.instance.collection('groups').add({
+    final groupRef = await FirebaseFirestore.instance.collection('groups').add({
       'name': name,
       'description': description,
       'category': category,
       'createdBy': user.uid,
+      'adminId': user.uid,
       'createdByEmail': user.email ?? '',
-      'members': [],
+      'members': [user.uid],
       'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+      'joinedGroups': FieldValue.arrayUnion([groupRef.id]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
@@ -197,18 +201,6 @@ class _ClubsPageState extends State<ClubsPage> {
     for (final userDoc in joinedGroupsQuery.docs) {
       batch.update(userDoc.reference, {
         'joinedGroups': FieldValue.arrayRemove([groupId]),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    }
-
-    final joinedClubsQuery = await firestore
-        .collection('users')
-        .where('joinedClubs', arrayContains: groupId)
-        .get();
-
-    for (final userDoc in joinedClubsQuery.docs) {
-      batch.update(userDoc.reference, {
-        'joinedClubs': FieldValue.arrayRemove([groupId]),
         'updatedAt': FieldValue.serverTimestamp(),
       });
     }
@@ -449,6 +441,12 @@ class _ClubsPageState extends State<ClubsPage> {
     super.dispose();
   }
 
+  void applySearch() {
+    setState(() {
+      searchText = searchController.text.trim();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser;
@@ -471,7 +469,6 @@ class _ClubsPageState extends State<ClubsPage> {
 
         final joinedGroups = {
           ...safeStringList(userData['joinedGroups']),
-          ...safeStringList(userData['joinedClubs']),
         }.toList();
 
         return Container(
@@ -661,9 +658,7 @@ class _ClubsPageState extends State<ClubsPage> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const GroupRequestFormPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const GroupRequestFormPage()),
               );
             },
             style: ElevatedButton.styleFrom(
@@ -687,19 +682,20 @@ class _ClubsPageState extends State<ClubsPage> {
   Widget _buildSearchBox() {
     return TextField(
       controller: searchController,
-      onChanged: (value) {
-        setState(() {
-          searchText = value.trim();
-        });
-      },
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => applySearch(),
       decoration: InputDecoration(
-        hintText: 'Search groups...',
+        hintText: 'Search groups or categories...',
         hintStyle: const TextStyle(
           color: greyText,
           fontSize: 18,
           fontWeight: FontWeight.w500,
         ),
         prefixIcon: const Icon(Icons.search_rounded, color: greyText),
+        suffixIcon: IconButton(
+          onPressed: applySearch,
+          icon: const Icon(Icons.arrow_forward_rounded, color: primary),
+        ),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
@@ -779,187 +775,180 @@ class _ClubsPageState extends State<ClubsPage> {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF3FF),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Text(
-                  category,
-                  style: const TextStyle(
-                    color: primary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (widget.isAdmin)
-                PopupMenuButton<String>(
-                  onSelected: (value) {
-                    if (value == 'edit') {
-                      showEditGroupDialog(
-                        groupId: groupId,
-                        currentName: name,
-                        currentDescription: description,
-                        currentCategory: category,
-                      );
-                    }
-
-                    if (value == 'delete') {
-                      deleteGroup(context, groupId);
-                    }
-                  },
-                  itemBuilder: (context) {
-                    return const [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit_rounded),
-                            SizedBox(width: 10),
-                            Text('Edit'),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(Icons.delete_rounded, color: Colors.red),
-                            SizedBox(width: 10),
-                            Text('Delete'),
-                          ],
-                        ),
-                      ),
-                    ];
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            name,
-            style: const TextStyle(
-              color: darkText,
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            memberCount == 1 ? '1 member' : '$memberCount members',
-            style: const TextStyle(
-              color: greyText,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            description,
-            style: const TextStyle(
-              color: greyText,
-              fontSize: 19,
-              height: 1.55,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          if (widget.isAdmin)
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      showEditGroupDialog(
-                        groupId: groupId,
-                        currentName: name,
-                        currentDescription: description,
-                        currentCategory: category,
-                      );
-                    },
-                    icon: const Icon(Icons.edit_rounded),
-                    label: const Text('Edit'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: primary,
-                      side: const BorderSide(color: primary),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      deleteGroup(context, groupId);
-                    },
-                    icon: const Icon(Icons.delete_rounded),
-                    label: const Text('Delete'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          else
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: () async {
-                  if (isJoined) {
-                    await leaveGroup(context, groupId);
-                  } else {
-                    await joinGroup(context, groupId);
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isJoined ? Colors.red : primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF3FF),
                     borderRadius: BorderRadius.circular(18),
                   ),
+                  child: Text(
+                    category,
+                    style: const TextStyle(
+                      color: primary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ),
-                child: Text(
-                  isJoined ? 'Leave Group' : 'Join Group',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
+                const Spacer(),
+                if (widget.isAdmin)
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        showEditGroupDialog(
+                          groupId: groupId,
+                          currentName: name,
+                          currentDescription: description,
+                          currentCategory: category,
+                        );
+                      }
+
+                      if (value == 'delete') {
+                        deleteGroup(context, groupId);
+                      }
+                    },
+                    itemBuilder: (context) {
+                      return const [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Row(
+                            children: [
+                              Icon(Icons.edit_rounded),
+                              SizedBox(width: 10),
+                              Text('Edit'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_rounded, color: Colors.red),
+                              SizedBox(width: 10),
+                              Text('Delete'),
+                            ],
+                          ),
+                        ),
+                      ];
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              name,
+              style: const TextStyle(
+                color: darkText,
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              memberCount == 1 ? '1 member' : '$memberCount members',
+              style: const TextStyle(
+                color: greyText,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              description,
+              style: const TextStyle(
+                color: greyText,
+                fontSize: 19,
+                height: 1.55,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            if (widget.isAdmin)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        showEditGroupDialog(
+                          groupId: groupId,
+                          currentName: name,
+                          currentDescription: description,
+                          currentCategory: category,
+                        );
+                      },
+                      icon: const Icon(Icons.edit_rounded),
+                      label: const Text('Edit'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: primary,
+                        side: const BorderSide(color: primary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        deleteGroup(context, groupId);
+                      },
+                      icon: const Icon(Icons.delete_rounded),
+                      label: const Text('Delete'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else if (!isJoined)
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    await joinGroup(context, groupId);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: const Text(
+                    'Join Group',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

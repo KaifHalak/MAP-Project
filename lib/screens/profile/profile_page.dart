@@ -134,7 +134,7 @@ class _ProfilePageState extends State<ProfilePage> {
         final role = data['role']?.toString() ?? 'student';
         final bio = data['bio']?.toString() ?? '';
 
-        final joinedGroups = data['joinedGroups'] ?? data['joinedClubs'];
+        final joinedGroups = data['joinedGroups'];
         final joinedEvents = data['joinedEvents'];
 
         final groupCount = joinedGroups is List ? joinedGroups.length : 0;

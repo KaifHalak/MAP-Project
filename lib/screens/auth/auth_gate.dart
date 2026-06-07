@@ -41,7 +41,6 @@ class AuthGate extends StatelessWidget {
       'status': 'approved',
       'approved': true,
       'joinedGroups': [],
-      'joinedClubs': [],
       'joinedEvents': [],
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -88,7 +87,7 @@ class AuthGate extends StatelessWidget {
 
             final role = data['role']?.toString() ?? 'student';
 
-            if (role == 'admin') {
+            if (role == 'super_admin') {
               return const AdminMainScreen();
             }
 

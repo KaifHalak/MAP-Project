@@ -82,9 +82,8 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
 
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
-            .collection('group_requests')
+            .collection('groupRequests')
             .where('requestedBy', isEqualTo: user.uid)
-            .orderBy('createdAt', descending: true)
             .snapshots(),
 
         builder: (context, snapshot) {
@@ -108,7 +107,18 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
             );
           }
 
-          final requests = snapshot.data?.docs ?? [];
+          final requests = [...snapshot.data?.docs ?? []];
+
+          requests.sort((a, b) {
+            final aTime = a.data()['createdAt'];
+            final bTime = b.data()['createdAt'];
+
+            if (aTime is Timestamp && bTime is Timestamp) {
+              return bTime.compareTo(aTime);
+            }
+
+            return 0;
+          });
 
           /// EMPTY STATE
           if (requests.isEmpty) {
@@ -128,7 +138,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 18,
                           ),
                         ],
@@ -137,7 +147,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
                       child: Icon(
                         Icons.inbox_rounded,
                         size: 48,
-                        color: greyText.withOpacity(0.5),
+                        color: greyText.withValues(alpha: 0.5),
                       ),
                     ),
 
@@ -210,8 +220,8 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
 
                   final status = data['status']?.toString() ?? 'pending';
 
-                  final responseReason =
-                      data['responseReason']?.toString() ?? '';
+                  final rejectionReason =
+                      data['rejectionReason']?.toString() ?? '';
 
                   final createdAt = data['createdAt'] as Timestamp?;
 
@@ -224,7 +234,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
                     groupName: groupName,
                     status: status,
                     createdDate: createdDate,
-                    responseReason: responseReason,
+                    rejectionReason: rejectionReason,
                     requestData: data,
                   );
                 }),
@@ -241,13 +251,11 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
     required String groupName,
     required String status,
     required String createdDate,
-    required String responseReason,
+    required String rejectionReason,
     required Map<String, dynamic> requestData,
   }) {
     return GestureDetector(
-      onTap: status.toLowerCase() == 'rejected'
-          ? () => _showRequestDetails(context, requestData)
-          : null,
+      onTap: () => _showRequestDetails(context, requestData),
 
       child: Container(
         margin: const EdgeInsets.only(bottom: 18),
@@ -260,7 +268,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
 
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
@@ -276,7 +284,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
               decoration: BoxDecoration(
-                color: _getStatusColor(status).withOpacity(0.1),
+                color: _getStatusColor(status).withValues(alpha: 0.1),
 
                 borderRadius: BorderRadius.circular(30),
               ),
@@ -331,7 +339,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
                 padding: const EdgeInsets.all(14),
 
                 decoration: BoxDecoration(
-                  color: dangerColor.withOpacity(0.08),
+                  color: dangerColor.withValues(alpha: 0.08),
 
                   borderRadius: BorderRadius.circular(18),
                 ),
@@ -371,9 +379,16 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
 
     final description = requestData['description']?.toString() ?? '';
 
-    final responseReason = requestData['responseReason']?.toString() ?? '';
+    final rejectionReason = requestData['rejectionReason']?.toString() ?? '';
 
     final createdAt = requestData['createdAt'] as Timestamp?;
+    final reviewedAt = requestData['reviewedAt'] as Timestamp?;
+    final status = requestData['status']?.toString() ?? 'pending';
+    final reviewedByName =
+        requestData['reviewedByName']?.toString() ?? 'Unknown';
+    final reviewedByEmail =
+        requestData['reviewedByEmail']?.toString() ?? 'Unknown';
+    final isReviewed = status.toLowerCase() != 'pending';
 
     showModalBottomSheet(
       context: context,
@@ -441,56 +456,66 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
                   value: createdAt != null ? _formatDate(createdAt) : 'Unknown',
                 ),
 
-                const SizedBox(height: 24),
-
-                /// REASON BOX
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-
-                  decoration: BoxDecoration(
-                    color: dangerColor.withOpacity(0.08),
-
-                    borderRadius: BorderRadius.circular(24),
+                if (isReviewed) ...[
+                  const SizedBox(height: 18),
+                  _detailBox(
+                    icon: Icons.verified_user_rounded,
+                    title: 'Reviewed By',
+                    value: 'Name: $reviewedByName\n\nEmail: $reviewedByEmail',
                   ),
+                  const SizedBox(height: 18),
+                  _detailBox(
+                    icon: Icons.check_circle_rounded,
+                    title: 'Reviewed At',
+                    value: reviewedAt != null
+                        ? _formatDateTime(reviewedAt)
+                        : 'Unknown',
+                  ),
+                ],
 
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (status.toLowerCase() == 'rejected') ...[
+                  const SizedBox(height: 24),
 
-                    children: [
-                      Row(
-                        children: const [
-                          Icon(Icons.cancel_rounded, color: dangerColor),
-
-                          SizedBox(width: 8),
-
-                          Text(
-                            'Rejection Reason',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: dangerColor,
+                  /// REASON BOX
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: dangerColor.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: const [
+                            Icon(Icons.cancel_rounded, color: dangerColor),
+                            SizedBox(width: 8),
+                            Text(
+                              'Rejection Reason',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: dangerColor,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      Text(
-                        responseReason.isEmpty
-                            ? 'No reason provided'
-                            : responseReason,
-
-                        style: const TextStyle(
-                          fontSize: 15,
-                          height: 1.7,
-                          color: dangerColor,
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 14),
+                        Text(
+                          rejectionReason.isEmpty
+                              ? 'No reason provided'
+                              : rejectionReason,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.7,
+                            color: dangerColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
 
                 const SizedBox(height: 24),
 
@@ -545,7 +570,7 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
             padding: const EdgeInsets.all(12),
 
             decoration: BoxDecoration(
-              color: primary.withOpacity(0.1),
+              color: primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(16),
             ),
 
@@ -592,5 +617,13 @@ class _GroupRequestsPageState extends State<GroupRequestsPage> {
     return '${date.day.toString().padLeft(2, '0')} / '
         '${date.month.toString().padLeft(2, '0')} / '
         '${date.year}';
+  }
+
+  String _formatDateTime(Timestamp timestamp) {
+    final date = timestamp.toDate();
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+
+    return '${_formatDate(timestamp)} at $hour:$minute';
   }
 }

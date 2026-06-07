@@ -13,6 +13,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool isLogin = true;
   bool isLoading = false;
   bool obscurePassword = true;
+  String selectedRole = 'student';
 
   final nameController = TextEditingController();
   final emailController = TextEditingController();
@@ -62,7 +63,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (isLogin) {
         await loginUser(email, password);
       } else {
-        await registerUser(name, email, password);
+        await registerUser(name, email, password, selectedRole);
       }
     } on FirebaseAuthException catch (e) {
       if (e.code == 'network-request-failed') {
@@ -91,7 +92,12 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<void> registerUser(String name, String email, String password) async {
+  Future<void> registerUser(
+    String name,
+    String email,
+    String password,
+    String role,
+  ) async {
     if (!isGraduateEmail(email)) {
       showMessage('Only @graduate.utm.my emails are allowed.');
       return;
@@ -111,7 +117,7 @@ class _AuthScreenState extends State<AuthScreen> {
       'uid': user.uid,
       'name': name,
       'email': email,
-      'role': 'student',
+      'role': role,
 
       // No admin approval needed
       'status': 'approved',
@@ -119,7 +125,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
       // Groups and events
       'joinedGroups': [],
-      'joinedClubs': [],
       'joinedEvents': [],
 
       'createdAt': FieldValue.serverTimestamp(),
@@ -390,6 +395,41 @@ class _AuthScreenState extends State<AuthScreen> {
                           hint: 'Enter your name',
                           icon: Icons.person_outline,
                         ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      const Text(
+                        'Role',
+                        style: TextStyle(
+                          color: darkText,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedRole,
+                        decoration: fieldDecoration(
+                          hint: 'Select role',
+                          icon: Icons.verified_user_outlined,
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'student',
+                            child: Text('Student'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'super_admin',
+                            child: Text('Super Admin'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) return;
+
+                          setState(() {
+                            selectedRole = value;
+                          });
+                        },
                       ),
                       const SizedBox(height: 18),
                     ],
